@@ -74,7 +74,7 @@ body{
   padding-bottom:48px;
   font-variant-numeric:tabular-nums;
 }
-.wrap{max-width:1200px;margin:0 auto;padding:0 18px}
+.wrap{max-width:none;width:100%;margin:0 auto;padding:0 clamp(16px,2.2vw,44px);box-sizing:border-box}
 ::selection{background:rgba(244,121,32,.25)}
 :focus-visible{outline:2px solid var(--orange);outline-offset:2px;border-radius:6px}
 
@@ -959,7 +959,7 @@ const rounded={borderRadius:{topLeft:7,topRight:7,bottomLeft:0,bottomRight:0},bo
 function renderCia(){
   const st=statusAt(S,SELM);
   const cur=consol(S,SELM);
-  const trend=MONTHS.map(m=>consol(S,m).pct);
+  const trend=availMonths().map(m=>consol(S,m).pct);
   const dt=DATA.desc_total[SELM];
   let descKpi;
   if(dt&&dt.tipo==='folios') descKpi=`<div class="kpi"><div class="stripe s-orange"></div><div class="lab">Descarga Brisa · ${ML[SELM]}</div><div class="val" style="color:var(--orange)">${peso(dt.importe)}</div><div class="sub">${dt.folios} folios · ${dt.tiendas} tiendas</div></div>`;
@@ -992,9 +992,9 @@ function renderCia(){
   <div class="card"><h2><span class="bar-i"></span>Tiendas dentro vs. fuera de objetivo por región · ${ML[SELM]}</h2><p class="csub">Según el resultado del mes seleccionado · objetivo ${pct(curObj())}</p><div class="chart-box" style="height:230px"><canvas id="cStack"></canvas></div></div>
   `;
   bindMonthSelect();
-  mkChart('cTrend',{type:'line',data:{labels:MONTHS.map(m=>ML[m]),datasets:[
-    {label:'Merma %',data:trend.map(v=>v===null?null:v*100),borderColor:C.orange,backgroundColor:'rgba(244,121,32,.12)',fill:true,tension:.35,borderWidth:3,pointRadius:MONTHS.map(m=>m===SELM?7:5),pointBackgroundColor:MONTHS.map(m=>m===SELM?C.navy:C.orange),pointBorderColor:'#fff',pointBorderWidth:2},
-    {label:'Objetivo',data:MONTHS.map(()=>curObj()*100),borderColor:C.navy2,borderDash:[6,5],borderWidth:2,pointRadius:0,fill:false}
+  mkChart('cTrend',{type:'line',data:{labels:availMonths().map(m=>ML[m]),datasets:[
+    {label:'Merma %',data:trend.map(v=>v===null?null:v*100),borderColor:C.orange,backgroundColor:'rgba(244,121,32,.12)',fill:true,tension:.35,borderWidth:3,pointRadius:availMonths().map(m=>m===SELM?7:5),pointBackgroundColor:availMonths().map(m=>m===SELM?C.navy:C.orange),pointBorderColor:'#fff',pointBorderWidth:2},
+    {label:'Objetivo',data:availMonths().map(()=>curObj()*100),borderColor:C.navy2,borderDash:[6,5],borderWidth:2,pointRadius:0,fill:false}
   ]},options:trendOpts()});
   const regs=DATA.regions;const rp=regs.map(r=>{const p=consol(byReg(r),SELM).pct;return p===null?0:p*100;});
   mkChart('cReg',{type:'bar',data:{labels:regs.map(shortReg),datasets:[{data:rp,backgroundColor:rp.map(v=>v<curObj()*100?C.red:C.green),...rounded}]},options:barOpts()});
@@ -1123,7 +1123,7 @@ function renderTie(){
     <div class="tbl-scroll"><table id="tTbl">
       <thead><tr>
         <th>Tienda</th><th>Zona / Región</th>
-        ${MONTHS.map(m=>`<th style="text-align:center${SELMS.includes(m)?';background:var(--orange)':''}">${ML[m]}</th>`).join('')}
+        ${availMonths().map(m=>`<th style="text-align:center${SELMS.includes(m)?';background:var(--orange)':''}">${ML[m]}</th>`).join('')}
         <th style="text-align:center">Meses fuera</th><th>Último resultado</th>
       </tr></thead><tbody></tbody>
     </table></div>
@@ -1151,7 +1151,7 @@ function fillTie(){
   document.getElementById('fcount').textContent=rows.length+' tiendas';
   const tb=document.querySelector('#tTbl tbody');
   tb.innerHTML=rows.map(s=>{
-    const cells=MONTHS.map(m=>{const c=s.meses[m];if(!c)return`<td style="text-align:center"><span class="mchip na">—</span></td>`;if(isAperturaProblema(s,m))return`<td style="text-align:center"><span class="mchip azul" title="Apertura/sin venta · merma neutralizada al objetivo (revisar)">${pct(curObj())}</span></td>`;const p=pctOf(s,m);return`<td style="text-align:center"><span class="mchip ${colPct(p)}">${pct(p)}</span></td>`;}).join('');
+    const cells=availMonths().map(m=>{const c=s.meses[m];if(!c)return`<td style="text-align:center"><span class="mchip na">—</span></td>`;if(isAperturaProblema(s,m))return`<td style="text-align:center"><span class="mchip azul" title="Apertura/sin venta · merma neutralizada al objetivo (revisar)">${pct(curObj())}</span></td>`;const p=pctOf(s,m);return`<td style="text-align:center"><span class="mchip ${colPct(p)}">${pct(p)}</span></td>`;}).join('');
     const u=ultOf(s);
     const ult=u?`<span class="pill ${u.apertura?'pill-blue':(u.pct<ob?'pill-red':'pill-green')}">${ML[u.mes]} · ${u.apertura?'Apertura':pct(u.pct)}</span>`:`<span class="pill pill-gray">Sin auditoría</span>`;
     const mf=s.meses_fuera>0?`<span class="pill pill-red">${s.meses_fuera}</span>`:`<span class="pill pill-green">0</span>`;
@@ -1411,7 +1411,7 @@ function renderModal(){
   const wf=WF; const ob=curObj();
   const ultPct = u? pctOf(s,u.mes) : null;
   const ultMonto = u? (u.apertura? s.meses[u.mes].monto : s.meses[u.mes].monto+(wf?((s.falt&&s.falt[u.mes])||0):0)) : 0;
-  const cells=MONTHS.map(m=>{
+  const cells=availMonths().map(m=>{
     const c=s.meses[m];
     const f=(s.falt&&s.falt[m])||0;
     let v, montoLine='', ventaLine='';
